@@ -64,8 +64,18 @@ jobs:
           PYTHONPATH: backend
         run: |
           cd backend
+          # Base tables come from create_all(); the Alembic history starts at 0007
+          python -m scripts.create_schema
           alembic upgrade head
           python -m scripts.seed
+
+      - name: Train ETA Model
+        # Model artifacts are not committed, and the MLOps tests need a registered model
+        env:
+          PYTHONPATH: .
+        run: |
+          cd backend
+          python -m scripts.train_eta_model
 
       - name: Run Test Suite with Pytest
         env:

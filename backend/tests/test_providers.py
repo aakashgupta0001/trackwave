@@ -43,6 +43,24 @@ def _train_state(source: ProviderName, **overrides) -> TrainState:
     return TrainState(**defaults)
 
 
+@pytest.fixture(autouse=True)
+def _isolated_provider_cache(monkeypatch):
+    """Keep the live-data cache in memory so results cached in a real Redis by one test
+    can't be served to the next one."""
+
+    class InMemoryRedis:
+        def __init__(self):
+            self._data = {}
+
+        async def get(self, key):
+            return self._data.get(key)
+
+        async def set(self, key, value, ex=None):
+            self._data[key] = value
+
+    monkeypatch.setattr("app.providers.manager.redis_client", InMemoryRedis())
+
+
 class FakeProvider(RailwayDataProvider):
     """A provider whose behavior is fully controlled by the test — no network, no DB."""
 
